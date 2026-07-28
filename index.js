@@ -15,7 +15,7 @@ app.use(express.json());
 app.use(cors());
 
 
-connectDB();
+connectDB();  
 
 const PORT = 8080;
 
