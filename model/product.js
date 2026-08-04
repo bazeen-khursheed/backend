@@ -1,5 +1,4 @@
 import mongoose from "mongoose"
-
 const productSchema = mongoose.Schema({
     title: String,
     desc: String,
@@ -8,8 +7,5 @@ const productSchema = mongoose.Schema({
     stock: String,
     image: String
 })  
-
-
 const productModel = mongoose.model("products", productSchema)
-
 export default productModel

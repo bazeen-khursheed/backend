@@ -19,11 +19,7 @@ connectDB();
 
 const PORT = 8080;
 
-// =======================
-// User APIs
-// =======================
 
-// Register
 app.post("/register", async (req, res) => {
   try {
     const hashedPassword = await bcrypt.hash(req.body.password, 10);
@@ -31,7 +27,8 @@ app.post("/register", async (req, res) => {
       name: req.body.name,
       email: req.body.email,
       password: hashedPassword,
-      phone: req.body.phone
+      phone: req.body.phone,
+      role: "user"
     });
     res.json({ message: "User registered!", data: user });
   } catch (error) {
@@ -40,7 +37,7 @@ app.post("/register", async (req, res) => {
   }
 });
 
-// Login
+
 app.post("/login", async (req, res) => {
   try {
     const user = await userModel.findOne({ email: req.body.email });
@@ -66,9 +63,10 @@ app.post("/login", async (req, res) => {
       message: "User successfully logged in!",
       user: {
         id: user._id,
-        name: user.name,      // ✅ yahan change kiya
+        name: user.name,      
         email: user.email,
-        phone: user.phone
+        phone: user.phone,
+        user: role
       },
     });
 
@@ -79,6 +77,7 @@ app.post("/login", async (req, res) => {
     });
   }
 });
+
 
 app.get("/getAllUsers", async (req, res) => {
   try {
@@ -135,6 +134,7 @@ app.delete('/delete/:id', async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 });
+
 
 app.post("/checkout", async (req, res) => {
   try {
