@@ -66,7 +66,7 @@ app.post("/login", async (req, res) => {
         name: user.name,      
         email: user.email,
         phone: user.phone,
-        user: role
+        user: user.role
       },
     });
 
