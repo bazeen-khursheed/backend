@@ -59,16 +59,16 @@ app.post("/login", async (req, res) => {
       });
     }
 
-    res.status(200).json({
-      message: "User successfully logged in!",
-      user: {
-        id: user._id,
-        name: user.name,      
-        email: user.email,
-        phone: user.phone,
-        user: user.role
-      },
-    });
+   res.status(200).json({
+  message: "User successfully logged in!",
+  user: {
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    phone: user.phone,
+    role: user.role
+  }
+});
 
   } catch (error) {
     console.log(error);
