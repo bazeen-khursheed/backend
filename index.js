@@ -15,7 +15,7 @@ app.use(express.json());
 app.use(cors());
 
 
-connectDB();  
+connectDB();
 
 const PORT = 8080;
 
@@ -59,16 +59,16 @@ app.post("/login", async (req, res) => {
       });
     }
 
-   res.status(200).json({
-  message: "User successfully logged in!",
-  user: {
-    id: user._id,
-    name: user.name,
-    email: user.email,
-    phone: user.phone,
-    role: user.role
-  }
-});
+    res.status(200).json({
+      message: "User successfully logged in!",
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role
+      }
+    });
 
   } catch (error) {
     console.log(error);
@@ -147,27 +147,145 @@ app.post("/checkout", async (req, res) => {
           description: item.desc,
           images: [item.image],
         },
-        unit_amount : item.price,
+        unit_amount: item.price,
       },
-      quantity : 4
+      quantity: 4
 
     }));
-    const paymentLink = await stripe.paymentLinks.create({line_items});
+    const paymentLink = await stripe.paymentLinks.create({ line_items });
     console.log(paymentLink);
-    res.json({paymentLink});
-    
+    res.json({ paymentLink });
+
   }
   catch (error) {
-   res.status(200).json({ error: error.message })
+    res.status(200).json({ error: error.message })
   }
 })
 
 
 app.get("/product/:id", async (req, res) => {
-   const product = await productModel.findById(req.params.id);
-   res.json(product);
+  const product = await productModel.findById(req.params.id);
+  res.json(product);
 });
 
+// ================= CART =================
+
+// Get user's cart
+app.get("/cart/:userId", async (req, res) => {
+
+  try {
+
+    const user = await userModel.findById(req.params.userId);
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found"
+      });
+    }
+
+    res.status(200).json(user.cart || []);
+
+  } catch (error) {
+
+    res.status(500).json({
+      message: error.message
+    });
+
+  }
+
+});
+
+
+// Save user's cart
+app.put("/cart/:userId", async (req, res) => {
+
+  try {
+
+    const user = await userModel.findById(req.params.userId);
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found"
+      });
+    }
+
+    user.cart = req.body.cart;
+
+    await user.save();
+
+    res.status(200).json({
+      message: "Cart saved successfully",
+      cart: user.cart
+    });
+
+  } catch (error) {
+
+    res.status(500).json({
+      message: error.message
+    });
+
+  }
+
+});
+// ================= WISHLIST =================
+
+// Get user's wishlist
+app.get("/wishlist/:userId", async (req, res) => {
+
+  try {
+
+    const user = await userModel.findById(req.params.userId);
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found"
+      });
+    }
+
+    res.status(200).json(user.wishlist || []);
+
+  } catch (error) {
+
+    res.status(500).json({
+      message: error.message
+    });
+
+  }
+
+});
+
+
+// Save user's wishlist
+app.put("/wishlist/:userId", async (req, res) => {
+
+  try {
+
+    const user = await userModel.findById(req.params.userId);
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found"
+      });
+    }
+
+    user.wishlist = req.body.wishlist;
+
+    await user.save();
+
+    res.status(200).json({
+      message: "Wishlist saved successfully",
+      wishlist: user.wishlist
+    });
+
+  } catch (error) {
+
+    res.status(500).json({
+      message: error.message
+    });
+
+  }
+
+});
 
 app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
