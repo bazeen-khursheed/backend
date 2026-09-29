@@ -35,9 +35,21 @@ const userSchema = mongoose.Schema({
       stock: Number,
       image: String
     }
-  ]
+  ],
+isgoogle: {
+  type: String,
+},
 
+resetOTP: {
+  type: String
+},
+
+resetOTPExpiry: {
+  type: Date
+}
 });
+
+
 
 const userModel = mongoose.model("users", userSchema);
 

@@ -7,7 +7,7 @@ import bcrypt from "bcrypt";
 import cors from "cors";
 import productModel from "./model/product.js";
 import Stripe from 'stripe';
-
+import nodemailer from "nodemailer";
 
 const app = express();
 const stripe = Stripe(process.env.STRIPE_TEST_KEY)
@@ -17,19 +17,117 @@ app.use(cors());
 
 connectDB();
 
+
+const transporter = nodemailer.createTransport({
+  service: "gmail",
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS
+  }
+});
 const PORT = 8080;
+app.post("/verify-otp", async (req, res) => {
+  try {
+    const { email, otp } = req.body;
 
+    const user = await userModel.findOne({ email });
 
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found"
+      });
+    }
+
+    if (!user.resetOTP) {
+      return res.status(400).json({
+        message: "OTP not found"
+      });
+    }
+
+    if (user.resetOTPExpiry < new Date()) {
+      return res.status(400).json({
+        message: "OTP expired"
+      });
+    }
+
+    if (user.resetOTP !== otp) {
+      return res.status(400).json({
+        message: "Invalid OTP"
+      });
+    }
+
+    res.json({
+      message: "OTP verified successfully!"
+    });
+
+  } catch (error) {
+    console.log("VERIFY OTP ERROR:", error);
+
+    res.status(500).json({
+      message: error.message
+    });
+  }
+});
+app.post("/reset-password", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    const user = await userModel.findOne({ email });
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found"
+      });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    user.password = hashedPassword;
+    user.resetOTP = undefined;
+    user.resetOTPExpiry = undefined;
+
+    await user.save();
+
+    res.json({
+      message: "Password reset successfully!"
+    });
+
+  } catch (error) {
+    console.log("RESET PASSWORD ERROR:", error);
+
+    res.status(500).json({
+      message: error.message
+    });
+  }
+});
+// "$2b$10$ik0LKTcR2TaLnCsyoRxEeeV13v6tAqOhOW6o7l6nkz4CjSXQ6ROnC"
 app.post("/register", async (req, res) => {
   try {
-    const hashedPassword = await bcrypt.hash(req.body.password, 10);
-    const user = await userModel.create({
+    let user
+    if(
+      req.body.password
+    ){
+const hashedPassword = await bcrypt.hash(req.body.password, 10);
+ user = await userModel.create({
       name: req.body.name,
       email: req.body.email,
       password: hashedPassword,
       phone: req.body.phone,
       role: "user"
     });
+    
+    }
+    else{
+      user = await userModel.create({
+      name: req.body.name,
+      email: req.body.email,
+      isgoogle:req.body.isgoogle,
+      phone: req.body.phone,
+      role: "user"
+    });
+    
+    }
+   
     res.json({ message: "User registered!", data: user });
   } catch (error) {
     console.log(error);
@@ -77,7 +175,62 @@ app.post("/login", async (req, res) => {
     });
   }
 });
+app.get("/", (req, res) => {
+  res.send("Backend is working!");
+});
+app.post("/forgot-password", async (req, res) => {
+  try {
+    const { email } = req.body;
 
+    if (!email) {
+      return res.status(400).json({
+        message: "Email is required!"
+      });
+    }
+
+    const user = await userModel.findOne({
+      email: email.trim().toLowerCase()
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        message: "Email not found!"
+      });
+    }
+
+    const otp = Math.floor(
+      100000 + Math.random() * 900000
+    ).toString();
+
+    user.resetOTP = otp;
+    user.resetOTPExpiry = new Date(
+      Date.now() + 10 * 60 * 1000
+    );
+
+    await user.save();
+
+    await transporter.sendMail({
+      from: process.env.EMAIL_USER,
+      to: email,
+      subject: "Password Reset OTP",
+      text: `Your OTP is ${otp}. This OTP will expire in 10 minutes.`
+    });
+
+    console.log(`OTP sent to ${email}`);
+
+    res.status(200).json({
+      message: "OTP sent successfully!"
+    });
+
+  } catch (error) {
+    console.log("FORGOT PASSWORD ERROR:", error);
+
+    res.status(500).json({
+      message: "Failed to send OTP!",
+      error: error.message
+    });
+  }
+});
 
 app.get("/getAllUsers", async (req, res) => {
   try {
@@ -227,9 +380,7 @@ app.put("/cart/:userId", async (req, res) => {
   }
 
 });
-// ================= WISHLIST =================
 
-// Get user's wishlist
 app.get("/wishlist/:userId", async (req, res) => {
 
   try {
@@ -255,7 +406,6 @@ app.get("/wishlist/:userId", async (req, res) => {
 });
 
 
-// Save user's wishlist
 app.put("/wishlist/:userId", async (req, res) => {
 
   try {
