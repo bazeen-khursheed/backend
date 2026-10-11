@@ -1,16 +1,32 @@
+
 import mongoose from "mongoose";
 
-const userSchema = mongoose.Schema({
+const userSchema = new mongoose.Schema({
+  name: {
+    type: String,
+    trim: true,
+  },
 
-  name: String,
+  email: {
+    type: String,
+    required: true,
+    unique: true,
+    lowercase: true,
+    trim: true,
+  },
 
-  email: String,
+  password: {
+    type: String,
+  },
 
-  password: String,
+  phone: {
+    type: Number,
+  },
 
-  phone: Number,
-
-  role: String,
+  role: {
+    type: String,
+    default: "user",
+  },
 
   cart: [
     {
@@ -21,8 +37,8 @@ const userSchema = mongoose.Schema({
       category: String,
       stock: Number,
       image: String,
-      quantity: Number
-    }
+      quantity: Number,
+    },
   ],
 
   wishlist: [
@@ -33,23 +49,26 @@ const userSchema = mongoose.Schema({
       price: Number,
       category: String,
       stock: Number,
-      image: String
-    }
+      image: String,
+    },
   ],
-isgoogle: {
-  type: String,
-},
 
-resetOTP: {
-  type: String
-},
+  isgoogle: {
+    type: String,
+  },
 
-resetOTPExpiry: {
-  type: Date
-}
+  resetOTP: {
+    type: String,
+  },
+
+  resetOTPExpiry: {
+    type: Date,
+  },
+  resetOTPVerified: {
+  type: Boolean,
+  default: false,
+},
 });
-
-
 
 const userModel = mongoose.model("users", userSchema);
 
